@@ -2,480 +2,375 @@
 <html lang="uz">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mohizar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mohizar — Heart of Love</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #2b0412 0%, #0d0107 62%, #030002 100%);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      color: #fff;
-      touch-action: none;
-    }
-    canvas { display: block; width: 100%; height: 100%; cursor: default; }
-    canvas.interactive { cursor: grab; }
-    canvas.interactive:active { cursor: grabbing; }
-
-    .vignette {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.68) 100%);
-      z-index: 5;
+      background: #1b030a;
+      font-family: "Georgia", "Times New Roman", serif;
+      user-select: none;
     }
 
-    .fade-overlay {
-      position: fixed;
-      inset: 0;
-      background: #030002;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.42s ease;
-      z-index: 30;
-    }
-    .fade-overlay.active { opacity: 1; }
-
-    .love-screen {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.5s ease;
-      z-index: 15;
-      text-align: center;
-      padding: 24px;
-    }
-    .love-screen.show { opacity: 1; }
-    .love-screen .big {
-      font-size: clamp(38px, 9.5vw, 78px);
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: #fff2f6;
-      text-shadow: 0 0 28px rgba(255, 55, 115, 0.95), 0 0 70px rgba(255, 20, 85, 0.55);
-      animation: lovePulse 1.35s ease-in-out infinite;
-    }
-    .love-screen .name {
-      margin-top: 10px;
-      font-size: clamp(18px, 4vw, 28px);
-      color: #ffc5d9;
-      letter-spacing: 0.08em;
-    }
-    @keyframes lovePulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.06); }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
     }
 
     .hud {
       position: fixed;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: none;
-      gap: 8px;
-      z-index: 20;
+      inset: 0;
       pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 20px 36px;
     }
-    .hud.visible { display: flex; }
-    .theme-btn {
-      pointer-events: auto;
-      background: rgba(28, 6, 16, 0.72);
-      border: 1px solid rgba(255, 155, 190, 0.35);
-      backdrop-filter: blur(10px);
-      color: #ffe8f0;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+
+    .top-name {
+      color: rgba(255, 225, 232, 0.92);
+      font-size: clamp(22px, 3.4vw, 38px);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      text-shadow: 0 0 18px rgba(255, 70, 110, 0.75), 0 0 40px rgba(180, 10, 45, 0.65);
     }
-    .theme-btn:active { transform: scale(0.95); }
-    .theme-btn.active { border-color: #ff9ec0; background: rgba(255, 55, 115, 0.32); }
 
     .caption {
-      position: fixed;
-      bottom: 26px;
-      left: 50%;
-      transform: translateX(-50%);
       text-align: center;
-      pointer-events: none;
-      width: min(94vw, 600px);
-      z-index: 25;
+      color: #fff2f5;
+      text-shadow: 0 0 14px rgba(255, 80, 120, 0.85);
+      transition: opacity 0.35s ease;
     }
-    .caption .main {
-      font-size: clamp(19px, 4.4vw, 31px);
-      font-weight: 800;
+
+    .caption .phrase {
+      font-size: clamp(24px, 4vw, 44px);
+      font-style: italic;
       letter-spacing: 0.03em;
-      color: #fff3f7;
-      text-shadow: 0 0 22px rgba(255, 55, 115, 0.9);
+      line-height: 1.15;
     }
-    .caption .dots {
+
+    .caption .lang {
+      margin-top: 6px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: clamp(12px, 1.5vw, 16px);
+      letter-spacing: 0.14em;
+      color: rgba(255, 195, 208, 0.78);
+    }
+
+    .controls {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
       display: flex;
-      justify-content: center;
-      gap: 7px;
-      margin-top: 8px;
-      opacity: 0;
-      transition: opacity 0.25s ease;
+      gap: 10px;
+      pointer-events: auto;
     }
-    .caption .dots.show { opacity: 1; }
-    .caption .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: rgba(255, 180, 208, 0.28);
-      transition: transform 0.2s ease, background 0.2s ease;
+
+    button {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 180, 196, 0.28);
+      color: #ffe6ec;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.2s ease, transform 0.15s ease;
     }
-    .caption .dot.on {
-      background: #ff7aa8;
-      transform: scale(1.25);
-      box-shadow: 0 0 10px rgba(255, 90, 145, 0.95);
+
+    button:hover {
+      background: rgba(255, 90, 125, 0.25);
+      transform: translateY(-1px);
     }
   </style>
 </head>
 <body>
-  <div class="vignette"></div>
-  <div class="fade-overlay" id="fadeOverlay"></div>
+  <canvas id="scene"></canvas>
 
-  <div class="hud" id="hud">
-    <button class="theme-btn active" data-theme="rose">Rubin</button>
-    <button class="theme-btn" data-theme="gold">Oltin</button>
-    <button class="theme-btn" data-theme="violet">Binafsha</button>
-  </div>
-
-  <div class="love-screen" id="loveScreen">
-    <div class="big">Seni sevaman</div>
-    <div class="name">Mohizar</div>
-  </div>
-
-  <div class="caption">
-    <div class="main" id="mainPrompt">2 marta bosing</div>
-    <div class="dots" id="tapDots">
-      <span class="dot" id="d1"></span>
-      <span class="dot" id="d2"></span>
-      <span class="dot" id="d3"></span>
+  <div class="hud">
+    <div class="top-name">Mohizar</div>
+    <div class="caption" id="caption">
+      <div class="phrase" id="phraseText">I love you</div>
+      <div class="lang" id="langText">English</div>
     </div>
   </div>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
-      }
-    }
-  </script>
-  <script type="module">
-    import * as THREE from 'three';
+  <div class="controls">
+    <button id="toggleSpin" type="button">Pause / Play</button>
+    <button id="toggleAudio" type="button">Musiqa: Off</button>
+  </div>
 
-    const phrases = [
-      "Seni sevaman", "Я тебя люблю", "I love you", "Ti amo", "Je t'aime",
-      "Te quiero", "Ich liebe dich", "Eu te amo", "Te amo muito", "Ti voglio bene",
-      "Moja miłość", "Te iubesc", "Jag älskar dig", "Jeg elsker deg",
-      "Rakastan sinua", "Volim te", "Szeretlek", "Kocham cię"
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+
+    const phraseEl = document.getElementById("phraseText");
+    const langEl = document.getElementById("langText");
+    const toggleSpinBtn = document.getElementById("toggleSpin");
+    const toggleAudioBtn = document.getElementById("toggleAudio");
+
+    const LOVES = [
+      { phrase: "I love you", lang: "English" },
+      { phrase: "Je t'aime", lang: "Français" },
+      { phrase: "Te amo", lang: "Español" },
+      { phrase: "Ti amo", lang: "Italiano" },
+      { phrase: "Ich liebe dich", lang: "Deutsch" },
+      { phrase: "Я тебя люблю", lang: "Русский" },
+      { phrase: "أحبك", lang: "العربية" },
+      { phrase: "愛してる", lang: "日本語" },
+      { phrase: "我爱你", lang: "中文" },
+      { phrase: "사랑해", lang: "한국어" },
+      { phrase: "Mohizar ❤️", lang: "Sen uchun" },
+      { phrase: "Nakupenda", lang: "Kiswahili" },
+      { phrase: "Eu te amo", lang: "Português" },
+      { phrase: "Seni seviyorum", lang: "Türkçe" },
+      { phrase: "Ես քեզ սիրում եմ", lang: "Հայերեն" }
     ];
 
-    const themes = {
-      rose:   { bg: 'radial-gradient(circle at 50% 45%, #2b0412 0%, #0d0107 62%, #030002 100%)', glow: 'rgba(255, 45, 100, 0.9)',  text: '#ff9ebb', star: 0xff85ad },
-      gold:   { bg: 'radial-gradient(circle at 50% 45%, #2b1804 0%, #0e0802 62%, #030100 100%)', glow: 'rgba(255, 180, 70, 0.9)',  text: '#ffe0a3', star: 0xffcc66 },
-      violet: { bg: 'radial-gradient(circle at 50% 45%, #1d0630 0%, #090212 62%, #020005 100%)', glow: 'rgba(185, 85, 255, 0.9)',  text: '#dfb8ff', star: 0xc285ff }
-    };
-    let currentTheme = 'rose';
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 160);
-    camera.position.set(0, 0, 32);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
-
-    const heartGroup = new THREE.Group();
-    scene.add(heartGroup);
-
-    function makeWordTexture(text, bright = false, themeKey = 'rose') {
-      const th = themes[themeKey];
-      const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 104;
-      const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, c.width, c.height);
-      ctx.font = bright ? '800 54px system-ui, -apple-system, sans-serif' : '700 40px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.shadowColor = bright ? 'rgba(255, 235, 242, 1)' : th.glow;
-      ctx.shadowBlur = bright ? 26 : 16;
-      ctx.fillStyle = bright ? '#ffffff' : th.text;
-      ctx.fillText(text, c.width / 2, c.height / 2);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function heartPoint(t, scale = 0.62) {
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Yurak shakli formulasi (3D hajm bilan)
+    function heartPoint(t, layerScale = 1, zJitter = 0) {
       const x = 16 * Math.pow(Math.sin(t), 3);
-      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-      return new THREE.Vector3(x * scale, y * scale, 0);
+      const y = -(
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t)
+      );
+      return {
+        x: x * layerScale,
+        y: y * layerScale,
+        z: zJitter
+      };
     }
 
-    const phraseTextures = phrases.map(p => makeWordTexture(p, false, 'rose'));
-    const mohizarTex = makeWordTexture('Mohizar', true, 'rose');
+    const WORD_COUNT = 340;
+    const particles = [];
 
-    const items = [];
-    const COUNT = 280;
+    for (let i = 0; i < WORD_COUNT; i++) {
+      const t = Math.random() * Math.PI * 2;
+      const fill = Math.pow(Math.random(), 0.42);
+      const base = heartPoint(t, fill, (Math.random() - 0.5) * 14 * (1 - fill * 0.4));
 
-    for (let i = 0; i < COUNT; i++) {
-      const u = i / COUNT;
-      const t = u * Math.PI * 2 * 14;
-      const layer = 0.35 + 0.65 * Math.sqrt((i % 24) / 24);
-      const target = heartPoint(t, 0.62).multiplyScalar(layer);
-      target.z = (Math.sin(i * 1.7) * 0.5) * 7.5 * Math.sqrt(Math.max(0.1, 1 - layer * 0.55));
+      const isMohizar = i % 11 === 0;
+      const entry = isMohizar
+        ? { phrase: "Mohizar", lang: "Name" }
+        : LOVES[i % LOVES.length];
 
-      const isName = i % 15 === 0;
-      const mat = new THREE.SpriteMaterial({
-        map: isName ? mohizarTex : phraseTextures[i % phraseTextures.length],
-        transparent: true,
-        opacity: isName ? 0.98 : 0.74 + (i % 4) * 0.06,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
+      particles.push({
+        x: base.x,
+        y: base.y,
+        z: base.z,
+        text: entry.phrase,
+        isMohizar,
+        size: isMohizar ? 15 + Math.random() * 6 : 9 + Math.random() * 8,
+        alpha: 0.45 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2
       });
-
-      const sprite = new THREE.Sprite(mat);
-      const s = isName ? 3.9 : 2.3 + (i % 3) * 0.45;
-      sprite.scale.set(s * 2.5, s * 0.5, 1);
-
-      const dir = target.clone().normalize();
-      const explodedPos = target.clone().addScaledVector(dir, 14 + (i % 9) * 1.8);
-      explodedPos.y += ((i % 7) - 3) * 2.4;
-
-      sprite.position.copy(target);
-      heartGroup.add(sprite);
-      items.push({ sprite, isName, phraseIdx: i % phraseTextures.length, target, explodedPos, dir, phase: i * 0.37 });
     }
 
-    // Fon zarralari
-    const starCount = 520;
-    const starPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount * 3; i++) starPos[i] = (Math.random() - 0.5) * 72;
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    const starMat = new THREE.PointsMaterial({
-      color: themes.rose.star,
-      size: 0.18,
-      transparent: true,
-      opacity: 0.55,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
-    const stars = new THREE.Points(starGeo, starMat);
-    scene.add(stars);
+    // Fon yulduzlari / zarralari
+    const stars = Array.from({ length: 140 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.6 + Math.random() * 1.8,
+      a: 0.15 + Math.random() * 0.55,
+      speed: 0.0002 + Math.random() * 0.0006
+    }));
 
-    function applyTheme(key) {
-      currentTheme = key;
-      document.body.style.background = themes[key].bg;
-      starMat.color.setHex(themes[key].star);
-      const nextPhrases = phrases.map(p => makeWordTexture(p, false, key));
-      const nextName = makeWordTexture('Mohizar', true, key);
-      for (const it of items) {
-        it.sprite.material.map = it.isName ? nextName : nextPhrases[it.phraseIdx];
-        it.sprite.material.needsUpdate = true;
+    let angleY = 0;
+    let isSpinning = true;
+    let elapsed = 0;
+    let lastCaptionIndex = -1;
+    let zoomPhrase = null;
+
+    toggleSpinBtn.addEventListener("click", () => {
+      isSpinning = !isSpinning;
+    });
+
+    // Ixtiyoriy yumshoq Web Audio pad (tashqi faylsiz)
+    let audioCtx = null;
+    let isAudioOn = false;
+
+    toggleAudioBtn.addEventListener("click", () => {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc1.type = "sine";
+        osc2.type = "triangle";
+        osc1.frequency.value = 146.83; // D3
+        osc2.frequency.value = 220.0;  // A3
+
+        gain.gain.value = 0.03;
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc1.start();
+        osc2.start();
+        isAudioOn = true;
+        toggleAudioBtn.textContent = "Musiqa: On";
+        return;
       }
-      document.querySelectorAll('.theme-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.theme === key);
-      });
-    }
 
-    document.querySelectorAll('.theme-btn').forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
-        applyTheme(btn.dataset.theme);
-      });
-    });
-
-    function heartbeat(t) {
-      const cycle = t % 1.12;
-      const lub = Math.exp(-Math.pow((cycle - 0.14) / 0.055, 2));
-      const dub = 0.72 * Math.exp(-Math.pow((cycle - 0.34) / 0.06, 2));
-      return lub + dub;
-    }
-
-    // stage: 0 = boshlang'ich (qulflangan), 1 = "Seni sevaman" (qulflangan), 2 = yurak sahnasi (boshqariladi)
-    let stage = 0;
-    let transitioning = false;
-    let introTaps = 0;
-    let heartTaps = 0;
-    let exploded = false;
-    let explodeMix = 0; // 0 = yurak, 1 = portlagan
-
-    const overlay = document.getElementById('fadeOverlay');
-    const loveScreen = document.getElementById('loveScreen');
-    const hud = document.getElementById('hud');
-    const mainPrompt = document.getElementById('mainPrompt');
-    const tapDots = document.getElementById('tapDots');
-    const dots = [document.getElementById('d1'), document.getElementById('d2'), document.getElementById('d3')];
-    const cv = renderer.domElement;
-
-    function updateDots(count) {
-      dots.forEach((d, idx) => d.classList.toggle('on', idx < count));
-    }
-
-    function updateUI() {
-      if (stage === 0 || stage === 1) {
-        cv.classList.remove('interactive');
-        hud.classList.remove('visible');
-        tapDots.classList.remove('show');
-        mainPrompt.textContent = '2 marta bosing';
+      if (isAudioOn) {
+        audioCtx.suspend();
+        isAudioOn = false;
+        toggleAudioBtn.textContent = "Musiqa: Off";
       } else {
-        cv.classList.add('interactive');
-        hud.classList.add('visible');
-        tapDots.classList.add('show');
-        mainPrompt.textContent = exploded
-          ? 'Yuragimni yig‘ish uchun 3 marta bosing'
-          : 'Yuragimni portlatish uchun 3 marta bosing';
-        updateDots(heartTaps);
+        audioCtx.resume();
+        isAudioOn = true;
+        toggleAudioBtn.textContent = "Musiqa: On";
+      }
+    });
+
+    function drawBackground() {
+      const grad = ctx.createRadialGradient(
+        width * 0.5,
+        height * 0.46,
+        Math.min(width, height) * 0.05,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.72
+      );
+      grad.addColorStop(0, "#7a0c24");
+      grad.addColorStop(0.55, "#3b0512");
+      grad.addColorStop(1, "#140207");
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      for (const s of stars) {
+        s.y -= s.speed;
+        if (s.y < 0) s.y = 1;
+        ctx.beginPath();
+        ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 190, 205, ${s.a})`;
+        ctx.fill();
       }
     }
 
-    function runTransition(nextStage) {
-      if (transitioning) return;
-      transitioning = true;
-      overlay.classList.add('active');
-      setTimeout(() => {
-        stage = nextStage;
-        if (stage === 1) {
-          scene.visible = false;
-          loveScreen.classList.add('show');
-        } else if (stage === 2) {
-          loveScreen.classList.remove('show');
-          scene.visible = true;
-          exploded = false;
-          heartTaps = 0;
+    function render(now) {
+      elapsed = now * 0.001;
+      if (isSpinning) {
+        angleY += 0.0075;
+      }
+
+      drawBackground();
+
+      const scale = Math.min(width, height) * 0.021;
+      const centerX = width * 0.5;
+      const centerY = height * 0.47;
+      const pulse = 1 + Math.sin(elapsed * 2.1) * 0.035;
+
+      // Yurak ichidagi so‘zlarni Z bo‘yicha saralash
+      const projected = particles.map((p) => {
+        const cosA = Math.cos(angleY);
+        const sinA = Math.sin(angleY);
+
+        const rx = p.x * cosA - p.z * sinA;
+        const rz = p.x * sinA + p.z * cosA;
+
+        const perspective = 38 / (38 + rz + 18);
+        return {
+          ...p,
+          sx: centerX + rx * scale * pulse * perspective,
+          sy: centerY + p.y * scale * pulse * perspective,
+          rz,
+          perspective
+        };
+      });
+
+      projected.sort((a, b) => a.rz - b.rz);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (const item of projected) {
+        const fontSize = Math.max(7, item.size * item.perspective);
+        const depthAlpha = Math.max(0.14, Math.min(1, (item.rz + 22) / 36));
+
+        ctx.font = item.isMohizar
+          ? `600 ${fontSize}px "Georgia", serif`
+          : `400 ${fontSize}px system-ui, -apple-system, sans-serif`;
+
+        if (item.isMohizar) {
+          ctx.fillStyle = `rgba(255, 232, 238, ${depthAlpha * 0.96})`;
+          ctx.shadowColor = "rgba(255, 110, 145, 0.9)";
+          ctx.shadowBlur = 12;
+        } else {
+          ctx.fillStyle = `rgba(255, 120, 145, ${depthAlpha * item.alpha * 0.78})`;
+          ctx.shadowBlur = 0;
         }
-        updateUI();
-        overlay.classList.remove('active');
-        setTimeout(() => { transitioning = false; }, 450);
-      }, 420);
-    }
 
-    // Faqat stage === 2 da 3D boshqaruv ishlaydi
-    let dragging = false, moved = false, lastX = 0, lastY = 0, velY = 0.0035, targetZoom = 32;
-    let pinchStartDist = 0, pinchStartZoom = 32;
-
-    cv.addEventListener('pointerdown', e => {
-      if (stage !== 2) return;
-      dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY;
-    });
-    window.addEventListener('pointermove', e => {
-      if (stage !== 2 || !dragging) return;
-      const dx = e.clientX - lastX, dy = e.clientY - lastY;
-      if (Math.hypot(dx, dy) > 6) moved = true;
-      heartGroup.rotation.y += dx * 0.008;
-      heartGroup.rotation.x = THREE.MathUtils.clamp(heartGroup.rotation.x + dy * 0.005, -0.75, 0.75);
-      velY = dx * 0.002;
-      lastX = e.clientX; lastY = e.clientY;
-    });
-    cv.addEventListener('wheel', e => {
-      if (stage !== 2) return;
-      e.preventDefault();
-      targetZoom = THREE.MathUtils.clamp(targetZoom + e.deltaY * 0.015, 18, 48);
-    }, { passive: false });
-
-    cv.addEventListener('touchstart', e => {
-      if (stage === 2 && e.touches.length === 2) {
-        pinchStartDist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        pinchStartZoom = targetZoom;
+        ctx.fillText(item.text, item.sx, item.sy);
       }
-    }, { passive: true });
-    cv.addEventListener('touchmove', e => {
-      if (stage === 2 && e.touches.length === 2 && pinchStartDist > 0) {
-        const d = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        targetZoom = THREE.MathUtils.clamp(pinchStartZoom * (pinchStartDist / d), 18, 48);
-      }
-    }, { passive: true });
 
-    function onTap() {
-      if (transitioning) return;
-      if (stage === 0) {
-        introTaps++;
-        if (introTaps >= 2) { introTaps = 0; runTransition(1); }
-      } else if (stage === 1) {
-        introTaps++;
-        if (introTaps >= 2) { introTaps = 0; runTransition(2); }
-      } else if (stage === 2) {
-        heartTaps++;
-        updateDots(heartTaps);
-        if (heartTaps >= 3) {
-          heartTaps = 0;
-          exploded = !exploded;
-          updateUI();
+      ctx.shadowBlur = 0;
+
+      // Pastki yozuvni almashtirish (har ~2.1s da)
+      const captionIndex = Math.floor(elapsed / 2.1) % LOVES.length;
+      if (captionIndex !== lastCaptionIndex) {
+        lastCaptionIndex = captionIndex;
+        const current = LOVES[captionIndex];
+        phraseEl.textContent = current.phrase;
+        langEl.textContent = current.lang;
+
+        zoomPhrase = {
+          text: current.phrase,
+          start: elapsed
+        };
+      }
+
+      // Vaqti-vaqti bilan kameraga yaqinlashib o‘tadigan yozuv effekti
+      if (zoomPhrase) {
+        const t = (elapsed - zoomPhrase.start) / 1.4;
+        if (t >= 0 && t <= 1) {
+          const zScale = 0.7 + t * 2.4;
+          const zAlpha = Math.sin(t * Math.PI) * 0.34;
+          ctx.save();
+          ctx.font = `600 ${Math.round(28 * zScale)}px "Georgia", serif`;
+          ctx.fillStyle = `rgba(255, 215, 225, ${zAlpha})`;
+          ctx.fillText(zoomPhrase.text, centerX, centerY + 12);
+          ctx.restore();
         }
       }
+
+      requestAnimationFrame(render);
     }
 
-    window.addEventListener('pointerup', () => {
-      if (stage === 2) {
-        if (dragging && !moved) onTap();
-        dragging = false;
-      }
-    });
-    loveScreen.addEventListener('pointerup', onTap);
-    cv.addEventListener('click', () => { if (stage !== 2) onTap(); });
-
-    updateUI();
-
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-      const pulse = heartbeat(t);
-
-      camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZoom, 0.08);
-
-      const targetMix = exploded ? 1 : 0;
-      explodeMix = THREE.MathUtils.lerp(explodeMix, targetMix, exploded ? 0.075 : 0.045);
-
-      const beatScale = exploded ? 1 : 1 + pulse * 0.1;
-      heartGroup.scale.setScalar(beatScale);
-
-      if (stage === 2) {
-        heartGroup.rotation.y += velY;
-        velY = THREE.MathUtils.lerp(velY, 0.0035, 0.02);
-      } else {
-        heartGroup.rotation.set(0, 0, 0);
-      }
-
-      for (const it of items) {
-        const swirl = explodeMix * (1 - explodeMix) * 4;
-        const pos = new THREE.Vector3().lerpVectors(it.target, it.explodedPos, explodeMix);
-        pos.x += Math.cos(t * 1.4 + it.phase) * swirl * 0.6;
-        pos.y += Math.sin(t * 1.2 + it.phase) * swirl * 0.6;
-        pos.addScaledVector(it.dir, (1 - explodeMix) * pulse * 0.45);
-        it.sprite.position.copy(pos);
-        it.sprite.material.opacity = it.isName
-          ? THREE.MathUtils.lerp(0.98, 0.55, explodeMix)
-          : THREE.MathUtils.lerp(0.78, 0.92, explodeMix);
-      }
-
-      stars.rotation.y = t * (exploded ? 0.04 : 0.012);
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-    });
+    requestAnimationFrame(render);
   </script>
 </body>
+</html>
