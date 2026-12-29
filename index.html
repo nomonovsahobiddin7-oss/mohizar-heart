@@ -3,78 +3,64 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mohizar — 3D Yurak</title>
+  <title>Mohizar</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #3a0619 0%, #13020a 55%, #050003 100%);
+      background: radial-gradient(circle at 50% 45%, #380518 0%, #120209 58%, #040002 100%);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       color: #fff;
       touch-action: none;
     }
-    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
-    canvas:active { cursor: grabbing; }
+    canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
 
-    .vignette {
+    .fade-overlay {
       position: fixed;
       inset: 0;
-      pointer-events: none;
-      background: radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.65) 100%);
-    }
-
-    .top-bar {
-      position: fixed;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(94vw, 620px);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      z-index: 10;
-      pointer-events: none;
-    }
-
-    .pill {
-      pointer-events: auto;
-      background: rgba(28, 7, 17, 0.72);
-      border: 1px solid rgba(255, 145, 185, 0.35);
-      backdrop-filter: blur(12px);
-      color: #ffe8f0;
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      letter-spacing: 0.02em;
-      cursor: pointer;
-      transition: transform 0.2s ease, background 0.2s ease;
-    }
-    .pill:active { transform: scale(0.95); }
-    .pill.active { background: rgba(255, 65, 120, 0.35); border-color: rgba(255, 185, 210, 0.75); }
-
-    .note {
-      position: fixed;
-      top: 66px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-10px);
-      background: rgba(34, 6, 19, 0.88);
-      border: 1px solid rgba(255, 165, 195, 0.45);
-      backdrop-filter: blur(14px);
-      box-shadow: 0 12px 35px rgba(255, 35, 95, 0.28);
-      padding: 11px 20px;
-      border-radius: 999px;
-      font-size: 13.5px;
+      background: #030002;
       opacity: 0;
       pointer-events: none;
-      transition: all 0.35s ease;
-      max-width: 92vw;
-      text-align: center;
-      z-index: 12;
+      transition: opacity 0.42s ease;
+      z-index: 20;
     }
-    .note.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .fade-overlay.active { opacity: 1; }
+
+    .love-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+      z-index: 15;
+      text-align: center;
+      padding: 24px;
+    }
+    .love-screen.show { opacity: 1; }
+    .love-screen .big {
+      font-size: clamp(36px, 9vw, 76px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fff0f6;
+      text-shadow: 0 0 28px rgba(255, 55, 115, 0.95), 0 0 70px rgba(255, 20, 85, 0.55);
+      animation: lovePulse 1.4s ease-in-out infinite;
+    }
+    .love-screen .name {
+      margin-top: 10px;
+      font-size: clamp(18px, 4vw, 28px);
+      color: #ffc5d9;
+      letter-spacing: 0.08em;
+    }
+    @keyframes lovePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
 
     .caption {
       position: fixed;
@@ -84,80 +70,33 @@
       text-align: center;
       pointer-events: none;
       width: min(92vw, 560px);
-      z-index: 10;
+      z-index: 25;
     }
     .caption .main {
-      font-size: clamp(28px, 5.4vw, 48px);
+      font-size: clamp(24px, 5vw, 40px);
       font-weight: 800;
-      letter-spacing: 0.06em;
-      color: #fff2f6;
-      text-shadow: 0 0 24px rgba(255, 55, 115, 0.9), 0 0 50px rgba(255, 20, 80, 0.45);
+      letter-spacing: 0.05em;
+      color: #fff3f7;
+      text-shadow: 0 0 22px rgba(255, 55, 115, 0.9);
     }
     .caption .sub {
       font-size: 13.5px;
-      color: rgba(255, 214, 228, 0.85);
+      color: rgba(255, 214, 228, 0.88);
       margin-top: 5px;
-    }
-
-    .letter-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(4, 0, 3, 0.72);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 30;
-    }
-    .letter-backdrop.open { display: flex; }
-    .letter {
-      width: min(92vw, 420px);
-      background: linear-gradient(160deg, rgba(48, 8, 24, 0.96), rgba(18, 3, 11, 0.98));
-      border: 1px solid rgba(255, 165, 195, 0.45);
-      border-radius: 24px;
-      padding: 26px 22px;
-      box-shadow: 0 24px 70px rgba(255, 30, 95, 0.35);
-      text-align: center;
-    }
-    .letter h2 { font-size: 24px; margin-bottom: 10px; color: #ffe6ef; }
-    .letter p { font-size: 15px; line-height: 1.6; color: #ffd4e3; margin-bottom: 18px; }
-    .letter button {
-      border: none;
-      background: linear-gradient(135deg, #ff3b7f, #b8124b);
-      color: #fff;
-      padding: 10px 22px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <div class="vignette"></div>
+  <div class="fade-overlay" id="fadeOverlay"></div>
 
-  <div class="top-bar">
-    <button class="pill" id="letterBtn">💌 Xat</button>
-    <button class="pill" id="soundBtn">🔇 Ovoz</button>
+  <div class="love-screen" id="loveScreen">
+    <div class="big">Seni sevaman</div>
+    <div class="name">Mohizar</div>
   </div>
-
-  <div class="note" id="note">Mohizar, hafa bo‘lma — yuragim faqat seniki.</div>
 
   <div class="caption">
-    <div class="main" id="activeWord">Mohizar</div>
-    <div class="sub" id="activeLang">Aylantir, bos yoki xatni och</div>
-  </div>
-
-  <div class="letter-backdrop" id="letterModal">
-    <div class="letter">
-      <h2>Mohizar ✨</h2>
-      <p>
-        Seni bilmasdan xafa qilib qo‘ygan bo‘lsam, chin dildan uzr so‘rayman.
-        Sening birgina tabassuming hamma narsadan qimmatli. Kel, yarashaylik.
-      </p>
-      <button id="closeLetter">Yopish</button>
-    </div>
+    <div class="main">2 marta bosing</div>
+    <div class="sub" id="subLine">Mohizar — hafa bo‘lma, kel yarashaylik</div>
   </div>
 
   <script type="importmap">
@@ -170,112 +109,140 @@
   <script type="module">
     import * as THREE from 'three';
 
-    const phrases = [
-      { text: "Mohizar", lang: "Eng qadrli ism" },
-      { text: "Kechir meni", lang: "Samimiy uzr" },
-      { text: "Hafa bo‘lma", lang: "Yarashaylik" },
-      { text: "Seni sevaman", lang: "O‘zbekcha" },
-      { text: "Я тебя люблю", lang: "Русский" },
-      { text: "I love you", lang: "English" },
-      { text: "Ti amo", lang: "Italiano" },
-      { text: "Je t'aime", lang: "Français" }
+    const lovePhrases = [
+      "Seni sevaman",
+      "Я тебя люблю",
+      "I love you",
+      "Ti amo",
+      "Je t'aime",
+      "Te quiero",
+      "Ich liebe dich",
+      "Eu te amo",
+      "Te amo muito",
+      "Ti voglio bene",
+      "Moja miłość",
+      "Te iubesc",
+      "Aš tave myliu",
+      "Jag älskar dig",
+      "Jeg elsker deg",
+      "Rakastan sinua",
+      "Mi amas vin",
+      "Volim te",
+      "Szeretlek",
+      "Miluji tě",
+      "Kocham cię",
+      "Te estimo",
+      "S'agapo",
+      "Mən səni sevirəm"
+    ];
+
+    const subLines = [
+      "Mohizar — hafa bo‘lma, kel yarashaylik",
+      "Kechir meni, sen eng qadrlisisan",
+      "Birgina tabassuming hammasi",
+      "Yuragim faqat seniki, Mohizar"
     ];
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 120);
-    camera.position.set(0, 0.5, 29);
+    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 140);
+    camera.position.set(0, 0.3, 30);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(innerWidth, innerHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     document.body.appendChild(renderer.domElement);
 
-    // Yorug'lik
-    scene.add(new THREE.AmbientLight(0xff9bb8, 1.1));
-    const keyLight = new THREE.PointLight(0xff3b7f, 4.5, 70);
-    keyLight.position.set(6, 8, 16);
+    scene.add(new THREE.AmbientLight(0xffa4bf, 1.15));
+    const keyLight = new THREE.PointLight(0xff377b, 5.2, 80);
+    keyLight.position.set(7, 9, 18);
     scene.add(keyLight);
-    const rimLight = new THREE.PointLight(0xffb3cc, 2.5, 70);
-    rimLight.position.set(-10, -6, -12);
+    const rimLight = new THREE.PointLight(0xffbfd4, 2.8, 80);
+    rimLight.position.set(-10, -6, -14);
     scene.add(rimLight);
 
-    // Yurak shakli (2D -> 3D Extrude)
-    const heartShape = new THREE.Shape();
-    const s = 0.42;
-    heartShape.moveTo(0, 5 * s);
-    heartShape.bezierCurveTo(0, 5 * s, -5 * s, -2 * s, -16 * s, -2 * s);
-    heartShape.bezierCurveTo(-28 * s, -2 * s, -28 * s, 14 * s, -28 * s, 14 * s);
-    heartShape.bezierCurveTo(-28 * s, 23 * s, -19 * s, 31 * s, 0, 42 * s);
-    heartShape.bezierCurveTo(19 * s, 31 * s, 28 * s, 23 * s, 28 * s, 14 * s);
-    heartShape.bezierCurveTo(28 * s, 14 * s, 28 * s, -2 * s, 16 * s, -2 * s);
-    heartShape.bezierCurveTo(5 * s, -2 * s, 0, 5 * s, 0, 5 * s);
-
+    // Katta, chiroyli, tartibli 3D yurak (parametric heart surface)
     const heartGroup = new THREE.Group();
     scene.add(heartGroup);
 
+    function heartFormula(t, scale = 0.62) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y =
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t);
+      return { x: x * scale, y: y * scale };
+    }
+
+    const heartShape = new THREE.Shape();
+    const steps = 120;
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * Math.PI * 2;
+      const p = heartFormula(t, 0.62);
+      if (i === 0) heartShape.moveTo(p.x, p.y);
+      else heartShape.lineTo(p.x, p.y);
+    }
+
     const extrudeGeo = new THREE.ExtrudeGeometry(heartShape, {
-      depth: 2.2,
+      depth: 2.8,
       bevelEnabled: true,
-      bevelSegments: 8,
+      bevelSegments: 10,
       steps: 1,
-      bevelSize: 0.75,
-      bevelThickness: 0.75
+      bevelSize: 0.9,
+      bevelThickness: 0.9
     });
     extrudeGeo.center();
 
-    // Pastki uchi pastga qarashi uchun Y bo'yicha aylantiramiz
-    const coreMesh = new THREE.Mesh(
+    const coreHeart = new THREE.Mesh(
       extrudeGeo,
       new THREE.MeshPhysicalMaterial({
-        color: 0xd91454,
-        emissive: 0x4d041c,
-        emissiveIntensity: 0.75,
-        roughness: 0.18,
-        metalness: 0.12,
+        color: 0xe11559,
+        emissive: 0x590520,
+        emissiveIntensity: 0.85,
+        roughness: 0.16,
+        metalness: 0.1,
         clearcoat: 1,
-        clearcoatRoughness: 0.12
+        clearcoatRoughness: 0.1
       })
     );
-    coreMesh.rotation.z = Math.PI;
-    coreMesh.scale.set(0.72, 0.72, 0.72);
-    heartGroup.add(coreMesh);
+    coreHeart.scale.set(0.95, 0.95, 0.95);
+    heartGroup.add(coreHeart);
 
-    // Yurak atrofidagi porlovchi kontur zarralari
-    const contourPts = [];
-    for (let i = 0; i < 1800; i++) {
-      const t = (i / 1800) * Math.PI * 2;
-      const hx = 16 * Math.pow(Math.sin(t), 3);
-      const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-      const layer = Math.random() < 0.25 ? 1.03 + Math.random() * 0.08 : 0.92 + Math.random() * 0.08;
-      const zSpread = (Math.random() - 0.5) * 2.6 * Math.sin(t * 0.5 + 0.5);
-      contourPts.push(hx * 0.34 * layer, hy * 0.34 * layer, zSpread);
+    // Yurak atrofidagi tartibli zarralar qobig'i
+    const shellPts = [];
+    for (let i = 0; i < 2400; i++) {
+      const t = (i / 2400) * Math.PI * 2;
+      const p = heartFormula(t, 0.62);
+      const ring = 1.04 + (i % 4) * 0.025;
+      const z = (Math.random() - 0.5) * 3.8 * Math.sin(t * 0.5 + 0.5);
+      shellPts.push(p.x * ring, p.y * ring, z);
     }
-    const contourGeo = new THREE.BufferGeometry();
-    contourGeo.setAttribute('position', new THREE.Float32BufferAttribute(contourPts, 3));
-    const contourPoints = new THREE.Points(
-      contourGeo,
+    const shellGeo = new THREE.BufferGeometry();
+    shellGeo.setAttribute('position', new THREE.Float32BufferAttribute(shellPts, 3));
+    const shellPoints = new THREE.Points(
+      shellGeo,
       new THREE.PointsMaterial({
-        color: 0xff85ad,
-        size: 0.22,
+        color: 0xff9ec0,
+        size: 0.24,
         transparent: true,
         opacity: 0.85,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
-    heartGroup.add(contourPoints);
+    heartGroup.add(shellPoints);
 
-    // Yurak markazidagi "Mohizar" yozuvi
-    function makeBadgeTexture(text) {
+    // Yurak ichidagi "Mohizar" yozuvi
+    function makeNameTexture(text) {
       const c = document.createElement('canvas');
       c.width = 1024;
       c.height = 256;
       const ctx = c.getContext('2d');
       ctx.clearRect(0, 0, c.width, c.height);
-      ctx.font = '800 112px system-ui, -apple-system, sans-serif';
+      ctx.font = '800 116px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(255, 220, 235, 0.95)';
+      ctx.shadowColor = 'rgba(255, 225, 238, 0.95)';
       ctx.shadowBlur = 28;
       ctx.fillStyle = '#ffffff';
       ctx.fillText(text, c.width / 2, c.height / 2);
@@ -284,218 +251,136 @@
       return tex;
     }
 
-    const centerLabel = new THREE.Sprite(
+    const nameSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: makeBadgeTexture('Mohizar'),
+        map: makeNameTexture('Mohizar'),
         transparent: true,
-        opacity: 0.96,
+        opacity: 0.98,
         depthTest: false
       })
     );
-    centerLabel.position.set(0, 0.2, 2.7);
-    centerLabel.scale.set(9.5, 2.4, 1);
-    heartGroup.add(centerLabel);
+    nameSprite.position.set(0, 0.4, 3.2);
+    nameSprite.scale.set(10.8, 2.7, 1);
+    heartGroup.add(nameSprite);
 
-    // Atrofda aylanuvchi so'zlar (orbita / halqa — yurak bilan to'qnashmaydi)
+    // Tartibli orbita: ko'plab sevgi ishoralari ustma-ust tushmasdan aylanadi
     const orbitGroup = new THREE.Group();
     scene.add(orbitGroup);
 
-    function makeWordTexture(text) {
+    function makePhraseTexture(text) {
       const c = document.createElement('canvas');
       c.width = 512;
-      c.height = 110;
+      c.height = 108;
       const ctx = c.getContext('2d');
       ctx.clearRect(0, 0, c.width, c.height);
-      ctx.font = '700 44px system-ui, -apple-system, sans-serif';
+      ctx.font = '700 40px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(255, 70, 125, 0.9)';
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = '#ffe1eb';
+      ctx.shadowColor = 'rgba(255, 75, 130, 0.85)';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = '#ffe4ee';
       ctx.fillText(text, c.width / 2, c.height / 2);
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    const wordTextures = phrases.map(p => makeWordTexture(p.text));
-    const orbitSprites = [];
-    const ORBIT_COUNT = 36;
+    const phraseTextures = lovePhrases.map(makePhraseTexture);
+    const orbitItems = [];
+    const ORBIT_COUNT = 24;
 
     for (let i = 0; i < ORBIT_COUNT; i++) {
       const angle = (i / ORBIT_COUNT) * Math.PI * 2;
-      const radius = 11.4 + (i % 3) * 1.4;
-      const y = ((i % 7) - 3) * 1.45;
+      const radius = 14.8 + (i % 2) * 1.6;
+      const y = ((i % 3) - 1) * 3.4;
       const sprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
-          map: wordTextures[i % wordTextures.length],
+          map: phraseTextures[i],
           transparent: true,
-          opacity: 0.82,
+          opacity: 0.86,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         })
       );
-      sprite.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-      sprite.scale.set(4.6, 1.0, 1);
+      sprite.scale.set(5.4, 1.15, 1);
       orbitGroup.add(sprite);
-      orbitSprites.push({ sprite, angle, radius, y, speed: 0.002 + (i % 3) * 0.0005 });
+      orbitItems.push({ sprite, angle, radius, y });
     }
-
-    // Ko'tariluvchi zarralar
-    const sparkCount = 450;
-    const sparkPos = new Float32Array(sparkCount * 3);
-    for (let i = 0; i < sparkCount; i++) {
-      sparkPos[i * 3] = (Math.random() - 0.5) * 44;
-      sparkPos[i * 3 + 1] = (Math.random() - 0.5) * 32;
-      sparkPos[i * 3 + 2] = (Math.random() - 0.5) * 32;
-    }
-    const sparkGeo = new THREE.BufferGeometry();
-    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
-    const sparks = new THREE.Points(
-      sparkGeo,
-      new THREE.PointsMaterial({
-        color: 0xffa6c4,
-        size: 0.22,
-        transparent: true,
-        opacity: 0.65,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    scene.add(sparks);
 
     // Haqiqiy yurak urishi (lub-dub)
-    function heartbeatWave(t) {
-      const cycle = t % 1.15; // ~52-65 bpm hissiy ritm
-      const lub = Math.exp(-Math.pow((cycle - 0.14) / 0.055, 2));
-      const dub = 0.72 * Math.exp(-Math.pow((cycle - 0.34) / 0.06, 2));
+    function heartbeat(t) {
+      const cycle = t % 1.1;
+      const lub = Math.exp(-Math.pow((cycle - 0.14) / 0.052, 2));
+      const dub = 0.75 * Math.exp(-Math.pow((cycle - 0.33) / 0.058, 2));
       return lub + dub;
     }
 
-    // Web Audio yurak urishi
-    let audioCtx = null, soundOn = false, beatTimer = null;
-    const soundBtn = document.getElementById('soundBtn');
-    function playThump(vol = 0.25, freq = 62) {
-      if (!audioCtx || !soundOn) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(28, now + 0.16);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(vol, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-      osc.connect(gain).connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.24);
+    // Ssenariy holati:
+    // 0 = boshlang'ich yurak + aylanuvchi sevgi ishoralari
+    // 1 = qorong'u -> "Seni sevaman"
+    // 2 = qorong'u -> katta tartibli yurak (keyin doim shu holatda turadi)
+    let stage = 0;
+    let transitioning = false;
+    const overlay = document.getElementById('fadeOverlay');
+    const loveScreen = document.getElementById('loveScreen');
+    const subLine = document.getElementById('subLine');
+
+    function runTransition(nextStage) {
+      if (transitioning) return;
+      transitioning = true;
+      overlay.classList.add('active');
+
+      setTimeout(() => {
+        stage = nextStage;
+        if (stage === 1) {
+          scene.visible = false;
+          loveScreen.classList.add('show');
+        } else if (stage === 2) {
+          loveScreen.classList.remove('show');
+          scene.visible = true;
+          heartGroup.scale.setScalar(1.16);
+        }
+        overlay.classList.remove('active');
+        setTimeout(() => { transitioning = false; }, 450);
+      }, 420);
     }
 
-    soundBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      soundOn = !soundOn;
-      soundBtn.textContent = soundOn ? '🔊 Ovoz' : '🔇 Ovoz';
-      soundBtn.classList.toggle('active', soundOn);
-      clearInterval(beatTimer);
-      if (soundOn) {
-        const trigger = () => {
-          playThump(0.28, 66);
-          setTimeout(() => playThump(0.18, 54), 190);
-        };
-        trigger();
-        beatTimer = setInterval(trigger, 1150);
-      }
-    });
+    function handleTap() {
+      if (stage === 0) runTransition(1);
+      else if (stage === 1) runTransition(2);
+    }
 
-    // Xat oynasi
-    const letterModal = document.getElementById('letterModal');
-    document.getElementById('letterBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      letterModal.classList.add('open');
-    });
-    document.getElementById('closeLetter').addEventListener('click', () => {
-      letterModal.classList.remove('open');
-    });
+    renderer.domElement.addEventListener('pointerup', handleTap);
+    loveScreen.addEventListener('pointerup', handleTap);
 
-    // Boshqaruv
-    let dragging = false, moved = false, lastX = 0, lastY = 0, velY = 0.005, burst = 0;
-    const noteEl = document.getElementById('note');
-    const notes = [
-      "Mohizar, hafa bo‘lma — yuragim faqat seniki.",
-      "Birgina xabaring bilan hammasi yaxshi bo‘ladi.",
-      "Kechir meni, kel yarashaylik."
-    ];
-    let noteIdx = 0, noteTimer = null;
-
-    renderer.domElement.addEventListener('pointerdown', e => {
-      dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY;
-    });
-    window.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      const dx = e.clientX - lastX, dy = e.clientY - lastY;
-      if (Math.hypot(dx, dy) > 6) moved = true;
-      heartGroup.rotation.y += dx * 0.008;
-      orbitGroup.rotation.y += dx * 0.005;
-      heartGroup.rotation.x = THREE.MathUtils.clamp(heartGroup.rotation.x + dy * 0.005, -0.6, 0.6);
-      velY = dx * 0.002;
-      lastX = e.clientX; lastY = e.clientY;
-    });
-    window.addEventListener('pointerup', () => {
-      if (dragging && !moved) {
-        burst = 1;
-        playThump(0.32, 74);
-        noteEl.textContent = notes[noteIdx % notes.length];
-        noteIdx++;
-        noteEl.classList.add('show');
-        clearTimeout(noteTimer);
-        noteTimer = setTimeout(() => noteEl.classList.remove('show'), 3600);
-      }
-      dragging = false;
-    });
-
-    // Pastki matn almashinuvi
-    let pIdx = 0;
-    const wordEl = document.getElementById('activeWord');
-    const langEl = document.getElementById('activeLang');
+    // Pastdagi gaplar almashib turadi
+    let subIdx = 0;
     setInterval(() => {
-      pIdx = (pIdx + 1) % phrases.length;
-      wordEl.textContent = phrases[pIdx].text;
-      langEl.textContent = phrases[pIdx].lang;
-    }, 2600);
+      subIdx = (subIdx + 1) % subLines.length;
+      subLine.textContent = subLines[subIdx];
+    }, 3000);
 
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
-      const pulse = heartbeatWave(t);
-      burst = Math.max(0, burst - 0.02);
+      const pulse = heartbeat(t);
 
-      const heartScale = 1 + pulse * 0.14 + burst * 0.24;
-      heartGroup.scale.setScalar(heartScale);
-      heartGroup.rotation.y += velY;
-      velY = THREE.MathUtils.lerp(velY, 0.005, 0.02);
+      const baseScale = stage === 2 ? 1.15 : 1.0;
+      heartGroup.scale.setScalar(baseScale + pulse * 0.14);
+      heartGroup.rotation.y = Math.sin(t * 0.45) * 0.25;
+      coreHeart.material.emissiveIntensity = 0.65 + pulse * 1.25;
+      keyLight.intensity = 3.8 + pulse * 4.8;
 
-      coreMesh.material.emissiveIntensity = 0.55 + pulse * 1.15 + burst * 0.8;
-      keyLight.intensity = 3.2 + pulse * 4.5 + burst * 4;
-
-      // So'zlar halqasi aylanishi
-      orbitGroup.rotation.y += 0.0045 + burst * 0.02;
-      for (const item of orbitSprites) {
-        const worldAngle = item.angle + orbitGroup.rotation.y;
-        const r = item.radius + burst * 2.5;
-        item.sprite.position.x = Math.cos(worldAngle) * r;
-        item.sprite.position.z = Math.sin(worldAngle) * r;
-        item.sprite.position.y = item.y + Math.sin(t * 1.6 + item.angle) * 0.35;
+      orbitGroup.rotation.y += 0.0045;
+      for (const item of orbitItems) {
+        const a = item.angle + orbitGroup.rotation.y;
+        item.sprite.position.set(
+          Math.cos(a) * item.radius,
+          item.y + Math.sin(t * 1.4 + item.angle) * 0.35,
+          Math.sin(a) * item.radius
+        );
       }
-
-      // Ko'tariluvchi zarralar
-      const pos = sparkGeo.attributes.position.array;
-      for (let i = 1; i < pos.length; i += 3) {
-        pos[i] += 0.03;
-        if (pos[i] > 16) pos[i] = -16;
-      }
-      sparkGeo.attributes.position.needsUpdate = true;
 
       renderer.render(scene, camera);
     }
